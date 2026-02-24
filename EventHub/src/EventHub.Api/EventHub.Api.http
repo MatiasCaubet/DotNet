@@ -1,0 +1,45 @@
+@EventHub.Api_HostAddress = http://localhost:5062
+@token =
+
+POST {{EventHub.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "nombreUsuario": "admin_demo",
+  "email": "admin@eventhub.local",
+  "password": "Admin123!"
+}
+
+###
+
+POST {{EventHub.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@eventhub.local",
+  "password": "Admin123!"
+}
+
+###
+
+GET {{EventHub.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{token}}
+
+###
+
+GET {{EventHub.Api_HostAddress}}/api/eventos
+
+###
+
+POST {{EventHub.Api_HostAddress}}/api/eventos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombreEvento": "Recital de ejemplo",
+  "descripcion": "Evento de prueba",
+  "lugar": "La Plata",
+  "fechaHoraInicio": "2026-03-01T21:00:00Z",
+  "fechaHoraFinal": "2026-03-01T23:00:00Z",
+  "capacidad": 100
+}
