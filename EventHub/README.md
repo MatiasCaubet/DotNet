@@ -1,8 +1,9 @@
-# EVENTHUB README
-
-Fecha de creación: 23 de febrero de 2026 22:35
-
 # EventHub API
+
+[Guía de instalación y pruebas](../README.md) · [English](../README.md#english)
+
+I implemented the reservation flow across the domain, application, infrastructure and API layers. The HTTP tests verify access to the catalog and protected routes.
+
 
 API REST desarrollada con ASP.NET Core (.NET 8) para la gestión de eventos y tickets, con autenticación JWT y estructura por capas.
 
@@ -161,11 +162,13 @@ Esto permite empezar a probar endpoints protegidos sin crear un admin manualment
 
 ## Cómo ejecutar el proyecto
 
+Para una instalación nueva seguí primero la [guía con migraciones](../README.md). Estos pasos suponen que ya configuraste la base de desarrollo.
+
 ### 1) Clonar el repositorio
 
 ```
-git clone <URL_DEL_REPO>
-cd EventHub
+git clone https://github.com/MatiasCaubet/DotNet.git
+cd DotNet/EventHub
 ```
 
 ### 2) Restaurar paquetes
@@ -294,11 +297,9 @@ El proyecto puede probarse con Postman usando la colección incluida.
 - Swagger para documentación y pruebas rápidas
 - Estructura preparada para testeo y crecimiento
 
-## Notas
+## Docker y pruebas de integración
 
-- El proyecto **no incluye `docker-compose`** por diseño (se dejó fuera para mantener el repo más limpio).
-- La base de datos puede levantarse localmente o con Docker manualmente.
-- Si el puerto de la API está ocupado, ajustar `launchSettings.json` o cerrar el proceso que lo esté usando.
+La [guía de la raíz](../README.md) explica cómo iniciar PostgreSQL con Compose, aplicar las migraciones y ejecutar las pruebas HTTP sin crear un administrador.
 
 ## Autor
 
