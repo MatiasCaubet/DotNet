@@ -49,4 +49,32 @@ public class ApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains(response.Headers.WwwAuthenticate, h => h.Scheme == "Bearer");
     }
+
+    [ApiFact]
+    public async Task No_se_puede_crear_un_evento_sin_iniciar_sesion()
+    {
+        using var client = Client();
+        using var payload = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        using var response = await client.PostAsync("/api/eventos", payload);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(response.Headers.WwwAuthenticate, h => h.Scheme == "Bearer");
+    }
+
+    [ApiFact]
+    public async Task El_perfil_rechaza_un_token_invalido()
+    {
+        using var client = Client();
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "invalid-test-token");
+        using var response = await client.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [ApiFact]
+    public async Task Consultar_un_evento_inexistente_devuelve_404()
+    {
+        using var client = Client();
+        using var response = await client.GetAsync($"/api/eventos/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
