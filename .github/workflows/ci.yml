@@ -1,0 +1,61 @@
+name: EventHub
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eventhub:
+    name: .NET 8 / PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://127.0.0.1:5062
+      EVENTHUB_URL: http://127.0.0.1:5062
+      Jwt__Issuer: EventHubCI
+      Jwt__Audience: EventHubCI
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and run .NET analyzers
+        run: |
+          dotnet restore EventHub/EventHub.sln
+          dotnet build EventHub/EventHub.sln --no-restore -c Release -p:EnableNETAnalyzers=true -p:AnalysisLevel=latest
+      - name: Start PostgreSQL and configure ephemeral credentials
+        run: |
+          export EVENTHUB_DB_PASSWORD=$(openssl rand -hex 24)
+          echo "EVENTHUB_DB_PASSWORD=$EVENTHUB_DB_PASSWORD" >> "$GITHUB_ENV"
+          echo "ConnectionStrings__EventHubDb=Host=127.0.0.1;Database=eventhub;Username=eventhub;Password=$EVENTHUB_DB_PASSWORD" >> "$GITHUB_ENV"
+          echo "Jwt__Key=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          docker compose up -d --wait
+      - name: Apply EF Core migrations
+        working-directory: EventHub
+        run: |
+          dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef" --version '8.*'
+          "$RUNNER_TEMP/ef/dotnet-ef" database update -p src/EventHub.Infraestructura -s src/EventHub.Api -c EventHubDbContext --configuration Release --no-build
+      - name: Run unit and HTTP tests
+        working-directory: EventHub
+        run: |
+          dotnet run --no-build --no-launch-profile -c Release --project src/EventHub.Api > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 25 --retry-connrefused --retry-delay 1 "$EVENTHUB_URL/health/ready" || { tail -40 "$RUNNER_TEMP/api.log"; exit 1; }
+          dotnet test test/EventHub.UnitTests --no-build -c Release --collect:"XPlat Code Coverage" --results-directory ./reports
+          dotnet test test/EventHub.IntegrationTests --no-build -c Release --logger "trx;LogFileName=http.trx" --results-directory ./reports
+          grep -q 'passed="[1-9]' ./reports/http.trx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eventhub-reports
+          path: EventHub/reports/
+          retention-days: 7
+      - name: Remove test database
+        if: always() && env.EVENTHUB_DB_PASSWORD != ''
+        run: docker compose down -v
